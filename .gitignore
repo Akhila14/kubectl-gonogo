@@ -1,0 +1,12 @@
+# Build output
+/bin/
+/dist/
+/kubectl-gonogo
+
+# Test artifacts
+coverage.out
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/

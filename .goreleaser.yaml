@@ -1,0 +1,58 @@
+version: 2
+
+project_name: kubectl-gonogo
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - main: ./cmd/kubectl-gonogo
+    binary: kubectl-gonogo
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  # {{ .Tag }} (with the leading "v") keeps archive names aligned with the
+  # {{ .TagName }} templates in .krew.yaml.
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Tag }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+# `brews` is deprecated in favor of `homebrew_casks`, but casks are
+# macOS-only — a formula also serves Linux users, and `goreleaser release`
+# only warns on deprecations.
+brews:
+  - name: kubectl-gonogo
+    repository:
+      owner: akhila14
+      name: kubectl-gonogo
+    directory: Formula
+    homepage: https://github.com/akhila14/kubectl-gonogo
+    description: "GO/NO-GO release gate and HEALTHY/AT-RISK drift audit for live Kubernetes Deployments"
+    license: MIT
+    install: |
+      bin.install "kubectl-gonogo"
+    test: |
+      system "#{bin}/kubectl-gonogo", "checks"

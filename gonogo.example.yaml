@@ -1,0 +1,16 @@
+# Example kubectl-gonogo config file. Pass with:
+#   kubectl gonogo --config gonogo.yaml -n prod deploy/payments-api
+#
+# Every key is optional; omitted checks stay enabled with default thresholds.
+
+checks:
+  # Disable checks that don't fit your platform. Run `kubectl gonogo checks`
+  # for the full list of IDs.
+  hpa-missing:
+    enabled: false
+  priorityclass-missing:
+    enabled: false
+
+thresholds:
+  # Minimum replica count required by the replicas-single check (default: 2).
+  minReplicas: 3

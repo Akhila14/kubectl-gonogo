@@ -1,0 +1,147 @@
+# Demo workloads for trying kubectl-gonogo, e.g. on a kind cluster:
+#
+#   kind create cluster
+#   kubectl apply -f examples/demo.yaml
+#   kubectl gonogo gate  -n gonogo-demo deploy/payments-api    # GO, exit 0
+#   kubectl gonogo gate  -n gonogo-demo deploy/legacy-checkout # NO-GO, exit 1
+#   kubectl gonogo audit -n gonogo-demo                        # AT RISK report, exit 0
+#
+# payments-api passes every FAIL-severity check; legacy-checkout is the
+# deployment every cluster has one of.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gonogo-demo
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: gonogo-demo-production
+value: 100000
+globalDefault: false
+description: Demo priority class for gonogo-demo workloads.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payments-api
+  namespace: gonogo-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api
+  namespace: gonogo-demo
+  labels:
+    app: payments-api
+spec:
+  # replicas deliberately unset: the HPA below owns scaling (hpa-conflict).
+  selector:
+    matchLabels:
+      app: payments-api
+  template:
+    metadata:
+      labels:
+        app: payments-api
+    spec:
+      serviceAccountName: payments-api
+      priorityClassName: gonogo-demo-production
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: payments-api
+      containers:
+        - name: api
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          startupProbe:
+            httpGet:
+              path: /
+              port: 8080
+            failureThreshold: 30
+            periodSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: payments-api
+  namespace: gonogo-demo
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: payments-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: payments-api
+  namespace: gonogo-demo
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: payments-api
+---
+# The deployment every cluster has one of: single replica, :latest image,
+# no probes, no resources, no PDB, default ServiceAccount.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-checkout
+  namespace: gonogo-demo
+  labels:
+    app: legacy-checkout
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: legacy-checkout
+  template:
+    metadata:
+      labels:
+        app: legacy-checkout
+    spec:
+      containers:
+        - name: checkout
+          image: nginx:latest
+          ports:
+            - containerPort: 80

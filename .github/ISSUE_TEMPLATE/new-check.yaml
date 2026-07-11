@@ -1,0 +1,42 @@
+name: New check proposal
+description: Propose a new production-readiness check
+title: "check: <proposed-check-id>"
+labels: ["new-check"]
+body:
+  - type: input
+    id: check-id
+    attributes:
+      label: Proposed check ID
+      description: Kebab-case, grouped by area (e.g. probes-, resources-, security-).
+      placeholder: e.g. resources-ephemeral-storage
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: FAIL blocks the GO verdict; WARN is reported but only blocks with --min-severity=warn.
+      options:
+        - FAIL (blocks GO)
+        - WARN (reported only)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it catch?
+      description: The exact condition on the Deployment or its related objects that triggers a finding.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it matter in production?
+      description: The one-line "Why:" rationale that will be shown with every finding — ideally from an incident you've seen.
+    validations:
+      required: true
+  - type: textarea
+    id: pass-criteria
+    attributes:
+      label: What should pass?
+      description: Configurations that must NOT trigger the finding (to avoid false positives).

@@ -1,0 +1,26 @@
+version: "2"
+
+linters:
+  enable:
+    - misspell
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    errcheck:
+      # Terminal rendering: a failed write to stdout is unactionable.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - (*text/tabwriter.Writer).Flush
+    revive:
+      rules:
+        # Requiring a doc comment on every trivial interface method
+        # (ID/Severity/Description on 18 checks) adds noise, not clarity.
+        - name: exported
+          disabled: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
