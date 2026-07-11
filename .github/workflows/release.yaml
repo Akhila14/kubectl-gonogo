@@ -31,6 +31,7 @@ jobs:
   krew:
     needs: goreleaser
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: rajatjindal/krew-release-bot@v0.0.47
